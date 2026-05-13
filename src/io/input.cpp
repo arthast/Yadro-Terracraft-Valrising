@@ -2,6 +2,8 @@
 #include <stdexcept>
 #include <sstream>
 #include <algorithm>
+#include <cctype>
+#include <utility>
 
 #include "input.hpp"
 
@@ -13,7 +15,11 @@ const std::string &ValidationError::line() const {
     return error;
 }
 
-InputData parseInput(const std::string file_name) {
+const char *ValidationError::what() const noexcept {
+    return error.c_str();
+}
+
+InputData InputParser::parseInput(const std::string &file_name) const {
     std::ifstream ifs(file_name);
 
     if (!ifs.is_open()) {
@@ -27,29 +33,39 @@ InputData parseInput(const std::string file_name) {
         throw ValidationError(line);
     }
 
-    int N = parseInteger(line, 1, 255, line);
+    int N = InputParser::parseInteger(line, 1, 255, line);
 
     // Вводим комнаты
-    std::vector<map::Room> rooms(N + 1);
-    for (int i = 0; i < N; i++) {
+    std::vector<map::Room> rooms;
+    rooms.reserve(N + 1);
+
+    std::vector<bool> seenRooms(N + 1, false);
+    for (int i = 0; i < N + 1; i++) {
         if (!std::getline(ifs, line)) {
             throw ValidationError(line);
         }
 
-        rooms[i] = parseRoom(line, i);
+        map::Room room = parseRoom(line, N);
+        int roomNum = static_cast<int>(room.getNum());
+        if (roomNum < 0 || roomNum > N || seenRooms[roomNum]) {
+            throw ValidationError(line);
+        }
+
+        seenRooms[roomNum] = true;
+        rooms.push_back(std::move(room));
     }
 
     // Последняя строчка с едой
-    if (!std::getline(input, line)) {
+    if (!std::getline(ifs, line)) {
         throw ValidationError("");
     }
 
-    std::vector<std::string> parts;
+    std::vector<std::string> tokens;
     std::istringstream ss(line);
 
     std::string token;
     while (ss >> token) {
-        parts.push_back(token);
+        tokens.push_back(token);
     }
 
     if (tokens.size() != 2) {
@@ -84,7 +100,7 @@ int InputParser::parseInteger(
     }
 
     for (const char &ch: value) {
-        if (!std::isdigit(ch)) {
+        if (!std::isdigit(static_cast<unsigned char>(ch))) {
             throw ValidationError(line);
         }
     }
@@ -132,6 +148,7 @@ std::vector<int> InputParser::parseNeighbours(const std::string &value, const st
     int roomNum = parseInteger(cur, 0, lastRoom, line);
     neighbours.push_back(roomNum);
 
+    // Соседи дальше используются для выбора меньшего номера и binary_search.
     std::sort(neighbours.begin(), neighbours.end());
 
     for (int i = 0; i < static_cast<int>(neighbours.size()) - 1; i++) {
@@ -170,15 +187,35 @@ map::Room InputParser::parseRoom(const std::string &line, int lastRoom) const {
         parts.push_back(token);
     }
 
+    // В ТЗ стартовая комната может быть записана без ресурсов: "0 1,2".
+    if (parts.size() == 2) {
+        int roomNum = parseInteger(parts[0], 0, lastRoom, line);
+        if (roomNum != 0) {
+            throw ValidationError(line);
+        }
+
+        std::vector<int> neighbours = parseNeighbours(parts[1], line, lastRoom);
+        return map::Room(roomNum, resource::Resources{}, std::move(neighbours));
+    }
+
     if (parts.size() != 6) {
         throw ValidationError(line);
     }
 
-    int roomNum = parseInteger(parts[0], 0, 255, line);
+    int roomNum = parseInteger(parts[0], 0, lastRoom, line);
 
-    std::vector<int> neighbours = parseNeighbours(parts[1], roomNum);
+    std::vector<int> neighbours = parseNeighbours(parts[1], line, lastRoom);
 
     resource::Resources resources = parseResources(parts, line);
+
+    if (roomNum == 0) {
+        if (!resources.empty(resource::ResourceType::IRON) ||
+            !resources.empty(resource::ResourceType::GOLD) ||
+            !resources.empty(resource::ResourceType::GEMS) ||
+            !resources.empty(resource::ResourceType::EXP)) {
+            throw ValidationError(line);
+        }
+    }
 
     return map::Room(roomNum, resources, std::move(neighbours));
 }

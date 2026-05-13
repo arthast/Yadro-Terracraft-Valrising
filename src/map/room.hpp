@@ -2,19 +2,22 @@
 
 #include "../resources/resource.hpp"
 
+#include <cstddef>
 #include <vector>
 
 namespace terracraft::map {
 class Room {
 private:
-    size_t num;
+    std::size_t num;
     resource::Resources resources;
     std::vector<int> neighbours;
 
 public:
-    Room(size_t num, const resource::Resources &resources, const std::vector<int> &neighbours);
+    Room();
 
-    size_t getNum() const;
+    Room(std::size_t num, const resource::Resources &resources, const std::vector<int> &neighbours);
+
+    std::size_t getNum() const;
 
     const resource::Resources &getResources() const;
 

@@ -1,9 +1,13 @@
 #pragma once
 
+#include <exception>
+#include <string>
 #include <string_view>
+#include <vector>
 
 #include "../map/dungeon.hpp"
 #include "../map/room.hpp"
+#include "../resources/resource.hpp"
 
 namespace terracraft::io {
 class ValidationError : public std::exception {
@@ -12,6 +16,8 @@ private:
 
 public:
     explicit ValidationError(std::string error);
+
+    const char *what() const noexcept override;
 
     const std::string &line() const;
 };
@@ -48,6 +54,6 @@ private:
     ) const;
 
 public:
-    InputData parseInput(const std::string file_name);
+    InputData parseInput(const std::string &file_name) const;
 };
 }

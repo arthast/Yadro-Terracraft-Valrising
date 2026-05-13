@@ -3,6 +3,18 @@
 #include <stdexcept>
 
 namespace terracraft::resource {
+std::size_t Resources::index(ResourceType type) {
+    switch (type) {
+        case ResourceType::IRON:
+        case ResourceType::GOLD:
+        case ResourceType::GEMS:
+        case ResourceType::EXP:
+            return static_cast<std::size_t>(type);
+        default:
+            throw std::invalid_argument("Unknown resource type");
+    }
+}
+
 std::string resourceTypeToString(ResourceType type) {
     switch (type) {
         case ResourceType::IRON:
@@ -28,7 +40,7 @@ ResourceType stringToResourceType(std::string_view resource) {
 }
 
 int Resources::quantity(ResourceType type) const {
-    return quantity_[static_cast<std::size_t>(type)];
+    return quantity_[index(type)];
 }
 
 bool Resources::empty(ResourceType type) const {
@@ -36,11 +48,11 @@ bool Resources::empty(ResourceType type) const {
 }
 
 void Resources::set(ResourceType type, int quantity) {
-    quantity_[static_cast<std::size_t>(type)] = quantity;
+    quantity_[index(type)] = quantity;
 }
 
 int Resources::collectAll(ResourceType type) {
-    int collected = quantity_[static_cast<std::size_t>(type)];
+    int collected = quantity_[index(type)];
     set(type, 0);
     return collected;
 }

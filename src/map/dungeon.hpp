@@ -7,13 +7,21 @@
 namespace terracraft::map {
 class Dungeon {
 private:
-    std::vector<map::Room> rooms;
+    std::vector<Room> rooms;
 
 public:
-    const std::vector<map::Room> &getRooms() const;
+    Dungeon() = default;
+
+    explicit Dungeon(std::vector<Room> rooms);
+
+    const std::vector<Room> &getRooms() const;
+
+    const Room &getRoom(int id) const;
 
     int countRooms() const;
 
-    bool hasRoom(const map::Room &room) const;
+    bool hasRoom(int id) const;
+
+    bool hasRoom(const Room &room) const;
 };
 }

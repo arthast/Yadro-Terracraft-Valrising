@@ -2,11 +2,13 @@
 #include "room.hpp"
 
 namespace terracraft::map {
-Room::Room(size_t num, const resource::Resources &resources, const std::vector<int> &neighbours)
+Room::Room() : num(0), resources(), neighbours() {}
+
+Room::Room(std::size_t num, const resource::Resources &resources, const std::vector<int> &neighbours)
     : num(num), resources(resources), neighbours(neighbours) {
 }
 
-size_t Room::num() const {
+std::size_t Room::getNum() const {
     return num;
 }
 
